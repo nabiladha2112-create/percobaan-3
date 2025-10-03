@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Ekstrakurikuler</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .hidden { display: none; }
+        .modal-enter { animation: fadeIn 0.3s ease-out; }
+        .modal-leave { animation: fadeOut 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        @keyframes fadeOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.95); } }
+    </style>
+</head>
+<body class="transition-colors duration-300">
+
+    <!-- Kontainer Halaman Login -->
+    <div id="loginPageContainer"></div>
+
+    <!-- Kontainer Aplikasi Utama -->
+    <div id="appPageContainer" class="hidden"></div>
+
+    <!-- Kontainer Modal -->
+    <div id="modalContainer"></div>
+    
+    <!-- Kontainer Notifikasi -->
+    <div id="notificationContainer" class="fixed top-5 right-5 z-50"></div>
+
+
+    <script>
+        // --- DATA SIMULASI ---
+        const eskulData = [
+            { id: 1, nama: 'Pramuka', deskripsi: 'Kegiatan kepanduan untuk membentuk karakter mandiri, disiplin, dan bertanggung jawab.', pembina: 'Bpk. Haryono', jadwal: 'Sabtu, 14:00 - 16:00', anggota: 45, colorKey: 'yellow', icon: 'fa-campground' },
+            { id: 2, nama: 'Paskibra', deskripsi: 'Pasukan pengibar bendera yang melatih kedisiplinan, baris-berbaris, dan nasionalisme.', pembina: 'Ibu Wati', jadwal: 'Jumat, 15:00 - 17:00', anggota: 30, colorKey: 'red', icon: 'fa-flag' },
+            { id: 3, nama: 'Basket', deskripsi: 'Mengembangkan bakat olahraga bola basket, kerjasama tim, dan sportivitas.', pembina: 'Bpk. Andi', jadwal: 'Rabu & Jumat, 16:00 - 18:00', anggota: 25, colorKey: 'orange', icon: 'fa-basketball-ball' },
+            { id: 4, nama: 'KIR', deskripsi: 'Wadah bagi siswa yang gemar meneliti dan menulis karya ilmiah.', pembina: 'Ibu Dini', jadwal: 'Kamis, 15:30 - 17:00', anggota: 18, colorKey: 'blue', icon: 'fa-flask' },
+            { id: 5, nama: 'Tari Tradisional', deskripsi: 'Mempelajari dan melestarikan seni tari dari berbagai daerah di Indonesia.', pembina: 'Ibu Shinta', jadwal: 'Selasa, 15:30 - 17:00', anggota: 22, colorKey: 'purple', icon: 'fa-theater-masks' },
+            { id: 6, nama: 'Jurnalistik', deskripsi: 'Mengasah kemampuan menulis berita, fotografi, dan pembuatan majalah dinding sekolah.', pembina: 'Bpk. Rian', jadwal: 'Senin, 15:00 - 16:30', anggota: 20, colorKey: 'green', icon: 'fa-newspaper' }
+        ];
+
+        const initialKegiatanData = [
+            { id: 101, eskulId: 1, nama: 'Latihan Rutin Pramuka', tanggal: '2025-10-04', waktu: '14:00', lokasi: 'Lapangan Sekolah', absensi: ['102031'] },
+            { id: 102, eskulId: 3, nama: 'Latihan Tanding Basket', tanggal: new Date().toISOString().slice(0, 10), waktu: '16:00', lokasi: 'Lapangan Basket', absensi: ['102030'] },
+            { id: 103, eskulId: 4, nama: 'Diskusi Penelitian', tanggal: '2025-10-09', waktu: '15:30', lokasi: 'Ruang Lab IPA', absensi: [] },
+            { id: 104, eskulId: 2, nama: 'Latihan Baris-berbaris', tanggal: '2025-10-10', waktu: '15:00', lokasi: 'Lapangan Upacara', absensi: [] },
+            { id: 105, eskulId: 5, nama: 'Latihan Tari Saman', tanggal: '2025-10-14', waktu: '15:30', lokasi: 'Aula Sekolah', absensi: [] },
+            { id: 106, eskulId: 1, nama: 'Persiapan Jambore', tanggal: new Date().toISOString().slice(0, 10), waktu: '14:00', lokasi: 'Lapangan Sekolah', absensi: [] },
+        ];
+
+        const initialStudentData = [
+            { nama_lengkap: 'Budi Santoso', nis: '102030', kelas: '11-A', pilihan_eskul: 'Basket' },
+            { nama_lengkap: 'Citra Lestari', nis: '102031', kelas: '12-B', pilihan_eskul: 'Pramuka' },
+            { nama_lengkap: 'Doni Firmansyah', nis: '102032', kelas: '10-A', pilihan_eskul: 'Jurnalistik' },
+            { nama_lengkap: 'Eka Putri', nis: '102033', kelas: '11-A', pilihan_eskul: 'Pramuka' },
+        ];
+        
+        const THEMES = {
+            standar: { bg: 'bg-gray-100', text: 'text-gray-800', cardBg: 'bg-white', palette: { yellow: 'bg-yellow-500', red: 'bg-red-600', orange: 'bg-orange-500', blue: 'bg-blue-600', purple: 'bg-purple-600', green: 'bg-green-600' }, textPalette: { yellow: 'text-yellow-600', red: 'text-red-700', orange: 'text-orange-600', blue: 'text-blue-700', purple: 'text-purple-700', green: 'text-green-700' } },
+            pastel: { bg: 'bg-rose-50', text: 'text-gray-700', cardBg: 'bg-white', palette: { yellow: 'bg-yellow-300', red: 'bg-red-300', orange: 'bg-orange-300', blue: 'bg-blue-300', purple: 'bg-purple-300', green: 'bg-green-300' }, textPalette: { yellow: 'text-yellow-800', red: 'text-red-800', orange: 'text-orange-800', blue: 'text-blue-800', purple: 'text-purple-800', green: 'text-green-800' } },
+            gelap: { bg: 'bg-gray-900', text: 'text-gray-200', cardBg: 'bg-gray-800', palette: { yellow: 'bg-yellow-400', red: 'bg-red-500', orange: 'bg-orange-400', blue: 'bg-blue-500', purple: 'bg-purple-500', green: 'bg-green-500' }, textPalette: { yellow: 'text-yellow-300', red: 'text-red-400', orange: 'text-orange-300', blue: 'text-blue-400', purple: 'text-purple-400', green: 'text-green-400' } },
+            butaWarna: { bg: 'bg-gray-100', text: 'text-gray-800', cardBg: 'bg-white', palette: { yellow: 'bg-yellow-400', red: 'bg-orange-500', orange: 'bg-amber-500', blue: 'bg-sky-500', purple: 'bg-indigo-500', green: 'bg-cyan-500' }, textPalette: { yellow: 'text-yellow-600', red: 'text-orange-600', orange: 'text-amber-600', blue: 'text-sky-600', purple: 'text-indigo-600', green: 'text-cyan-600' } }
+        };
+        
+        const userDb = { '@Murid.budi': { nis: '102030' }, '@Murid.citra': { nis: '102031' }, '@Murid.doni': { nis: '102032' }, '@Murid.eka': { nis: '102033' }, '@Guru.haryono': {}, '@Admin.super': {} };
+
+        // --- STATE APLIKASI ---
+        let state = {
+            currentUser: null,
+            activeTab: 'eskul',
+            theme: 'standar',
+            kegiatanList: [...initialKegiatanData],
+            registeredStudents: [...initialStudentData],
+        };
+
+        // --- ELEMEN DOM ---
+        const loginPageContainer = document.getElementById('loginPageContainer');
+        const appPageContainer = document.getElementById('appPageContainer');
+        const modalContainer = document.getElementById('modalContainer');
+        const notificationContainer = document.getElementById('notificationContainer');
+        const body = document.body;
+
+        // --- FUNGSI RENDER ---
+        
+        function render() {
+            if (state.currentUser) {
+                loginPageContainer.classList.add('hidden');
+                appPageContainer.classList.remove('hidden');
+                renderAppPage();
+            } else {
+                loginPageContainer.classList.remove('hidden');
+                appPageContainer.classList.add('hidden');
+                renderLoginPage();
+            }
+            updateTheme();
+        }
+
+        function updateTheme() {
+            const themeClasses = THEMES[state.theme];
+            body.className = ''; // Reset class
+            body.classList.add(themeClasses.bg, themeClasses.text, 'transition-colors', 'duration-300');
+        }
+
+        function renderLoginPage(view = 'roleSelection', role = null) {
+            const getRoleConfig = (r) => {
+                switch (r) {
+                    case 'Guru': return { color: 'blue', icon: 'fa-chalkboard-teacher', placeholder: '@Guru.id' };
+                    case 'Murid': return { color: 'green', icon: 'fa-user-graduate', placeholder: '@Murid.id' };
+                    case 'Admin': return { color: 'gray', icon: 'fa-user-shield', placeholder: '@Admin.id' };
+                    default: return { color: 'gray', icon: 'fa-question-circle' };
+                }
+            };
+            
+            let html = '';
+            if (view === 'roleSelection') {
+                const cardStyle = "flex flex-col items-center justify-center p-8 rounded-lg shadow-lg cursor-pointer transform hover:scale-105 transition-transform duration-300";
+                html = `
+                    <div class="min-h-screen bg-gray-100 flex flex-col items-center justify-center p-4">
+                        <header class="text-center mb-12"><h1 class="text-4xl font-bold text-gray-800">Selamat Datang di Portal Eskul</h1><p class="text-gray-600 mt-2">SMA Harapan Bangsa</p><p class="font-semibold text-xl mt-8">Masuk sebagai:</p></header>
+                        <main class="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-4xl">
+                            <div class="${cardStyle} bg-blue-500 text-white" onclick="handleRoleSelect('Guru')"><i class="fas fa-chalkboard-teacher fa-3x mb-4"></i><h2 class="text-2xl font-bold">Guru</h2></div>
+                            <div class="${cardStyle} bg-green-500 text-white" onclick="handleRoleSelect('Murid')"><i class="fas fa-user-graduate fa-3x mb-4"></i><h2 class="text-2xl font-bold">Murid</h2></div>
+                            <div class="${cardStyle} bg-gray-700 text-white" onclick="handleRoleSelect('Admin')"><i class="fas fa-user-shield fa-3x mb-4"></i><h2 class="text-2xl font-bold">Admin</h2></div>
+                        </main>
+                         <footer class="mt-8 text-center"><p class="text-gray-600">Belum punya akun? <button onclick="renderLoginPage('register')" class="font-bold text-blue-600 hover:underline">Daftar di sini</button></p></footer>
+                    </div>
+                `;
+            } else if (view === 'login') {
+                const { color, icon, placeholder } = getRoleConfig(role);
+                html = `
+                    <div class="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+                        <div class="max-w-sm w-full bg-white rounded-lg shadow-xl p-8">
+                            <div class="text-center mb-6"><i class="fas ${icon} fa-3x text-${color}-500 mb-3"></i><h2 class="text-2xl font-bold text-gray-800">Login sebagai ${role}</h2></div>
+                            <form id="loginForm">
+                                <div class="mb-4"><label class="block text-gray-700 text-sm font-bold mb-2" for="username">ID Pengguna</label><input id="username" type="text" placeholder="${placeholder}" class="shadow-sm appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500" required /></div>
+                                <div class="mb-6"><label class="block text-gray-700 text-sm font-bold mb-2" for="password">Kata Sandi</label><input id="password" type="password" placeholder="********" class="shadow-sm appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500" required /></div>
+                                <p id="loginError" class="text-red-500 text-xs italic mb-4 hidden"></p>
+                                <div class="flex items-center justify-between">
+                                    <button type="submit" class="bg-${color}-500 hover:bg-${color}-600 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline transition-colors">Masuk</button>
+                                    <button type="button" onclick="renderLoginPage('roleSelection')" class="inline-block align-baseline font-bold text-sm text-blue-500 hover:text-blue-800">Kembali</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                `;
+            } else if (view === 'register') {
+                 html = `
+                    <div class="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+                        <div class="max-w-sm w-full bg-white rounded-lg shadow-xl p-8">
+                            <div class="text-center mb-6"><h2 class="text-2xl font-bold text-gray-800">Daftar Akun Baru</h2></div>
+                            <form id="registerForm">
+                                <div class="mb-4"><label class="block text-gray-700 text-sm font-bold mb-2" for="fullname">Nama Lengkap</label><input id="fullname" type="text" placeholder="Nama Anda" class="shadow-sm appearance-none border rounded w-full py-2 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500" required /></div>
+                                <div class="mb-4"><label class="block text-gray-700 text-sm font-bold mb-2" for="role">Daftar sebagai</label><select id="role" class="shadow-sm appearance-none border rounded w-full py-2 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="Murid">Murid</option><option value="Guru">Guru</option><option value="Admin">Admin</option></select></div>
+                                <div class="mb-4"><label class="block text-gray-700 text-sm font-bold mb-2" for="username">ID Pengguna</label><input id="usernameReg" type="text" placeholder="Contoh: @Murid.namapengguna" class="shadow-sm appearance-none border rounded w-full py-2 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500" required /></div>
+                                <div class="mb-4"><label class="block text-gray-700 text-sm font-bold mb-2" for="passwordReg">Kata Sandi</label><input id="passwordReg" type="password" placeholder="********" class="shadow-sm appearance-none border rounded w-full py-2 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500" required /></div>
+                                <div class="mb-6"><label class="block text-gray-700 text-sm font-bold mb-2" for="confirm_password">Konfirmasi Kata Sandi</label><input id="confirm_password" type="password" placeholder="********" class="shadow-sm appearance-none border rounded w-full py-2 px-3 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500" required /></div>
+                                <p id="registerError" class="text-red-500 text-xs italic mb-4 hidden"></p>
+                                <div class="flex flex-col items-center">
+                                    <button type="submit" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline transition-colors">Daftar</button>
+                                    <button type="button" onclick="renderLoginPage('roleSelection')" class="mt-4 inline-block align-baseline font-bold text-sm text-blue-500 hover:text-blue-800">Sudah punya akun? Masuk</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                `;
+            }
+
+            loginPageContainer.innerHTML = html;
+
+            if (view === 'login') {
+                document.getElementById('loginForm').onsubmit = (e) => handleLoginSubmit(e, role);
+            }
+            if (view === 'register') {
+                document.getElementById('registerForm').onsubmit = handleRegisterSubmit;
+                document.getElementById('role').onchange = (e) => {
+                    const placeholder = `Contoh: @${e.target.value}.namapengguna`;
+                    document.getElementById('usernameReg').placeholder = placeholder;
+                };
+            }
+        }
+
+        function renderAppPage() {
+            const { currentUser, theme, activeTab } = state;
+            const currentTheme = THEMES[theme];
+
+            const tabs = [
+                { name: 'eskul', label: 'Daftar Eskul', roles: ['Murid', 'Guru', 'Admin'] },
+                { name: 'jadwal', label: 'Jadwal Kegiatan', roles: ['Murid', 'Guru', 'Admin'] },
+                { name: 'dataSiswa', label: 'Data Siswa', roles: ['Admin'] },
+                { name: 'absensi', label: 'Absensi Eskul', roles: ['Guru', 'Admin'] },
+            ];
+
+            const availableTabs = tabs.filter(tab => tab.roles.includes(currentUser.role));
+            
+            appPageContainer.innerHTML = `
+                <div class="container mx-auto p-4 md:p-8 max-w-5xl">
+                    <header class="text-center mb-6 relative">
+                        <div class="absolute top-0 right-0 text-right text-xs">
+                            <p>ID: <strong>${currentUser.id}</strong></p>
+                            <p>Peran: <strong>${currentUser.role}</strong></p>
+                            <button onclick="handleLogout()" class="text-blue-500 hover:underline">Keluar</button>
+                        </div>
+                        <h1 class="text-3xl md:text-4xl font-bold">Portal Ekstrakurikuler</h1>
+                        <p class="mt-2 ${theme === 'gelap' ? 'text-gray-400' : 'text-gray-600'}">SMA Harapan Bangsa</p>
+                    </header>
+                    
+                    <div class="${currentTheme.cardBg} p-3 rounded-lg shadow-sm flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
+                        <span class="text-sm font-semibold mr-2">Pilih Tema:</span>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="handleThemeChange('standar')" class="px-3 py-1 text-xs rounded-full ${theme === 'standar' ? 'bg-blue-600 text-white' : 'bg-gray-200 dark:bg-gray-600'}">Standar</button>
+                            <button onclick="handleThemeChange('pastel')" class="px-3 py-1 text-xs rounded-full ${theme === 'pastel' ? 'bg-rose-400 text-white' : 'bg-gray-200 dark:bg-gray-600'}">Pastel</button>
+                            <button onclick="handleThemeChange('gelap')" class="px-3 py-1 text-xs rounded-full ${theme === 'gelap' ? 'bg-indigo-500 text-white' : 'bg-gray-200 dark:bg-gray-600'}">Gelap</button>
+                            <button onclick="handleThemeChange('butaWarna')" class="px-3 py-1 text-xs rounded-full ${theme === 'butaWarna' ? 'bg-cyan-600 text-white' : 'bg-gray-200 dark:bg-gray-600'}">Buta Warna</button>
+                        </div>
+                    </div>
+
+                    <div class="${currentTheme.cardBg} p-3 rounded-lg shadow-sm flex justify-center flex-wrap gap-2 mb-8">
+                        ${availableTabs.map(tab => `
+                            <button onclick="handleTabChange('${tab.name}')" class="px-4 py-2 text-sm font-semibold rounded-md transition-colors ${activeTab === tab.name ? 'bg-blue-600 text-white shadow' : `${currentTheme.text} hover:bg-gray-200 dark:hover:bg-gray-700`}">
+                                ${tab.label}
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    <main id="mainContent"></main>
+                </div>
+            `;
+            renderMainContent();
+        }
+
+        function renderMainContent() {
+            const mainContent = document.getElementById('mainContent');
+            if (!mainContent) return;
+            
+            const { activeTab, theme, currentUser, kegiatanList, registeredStudents } = state;
+            const currentTheme = THEMES[theme];
+
+            let contentHTML = '';
+
+            if (activeTab === 'eskul') {
+                contentHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    ${eskulData.map(eskul => `
+                        <div class="${currentTheme.cardBg} rounded-lg shadow-md overflow-hidden transform hover:-translate-y-1 transition-transform duration-300 flex flex-col">
+                            <div class="p-6 flex flex-col flex-grow">
+                                <h3 class="text-xl font-bold mb-2">${eskul.nama}</h3>
+                                <p class="text-sm mb-4 flex-grow h-20 ${theme === 'gelap' ? 'text-gray-400' : 'text-gray-600'}">${eskul.deskripsi}</p>
+                                <div class="text-sm space-y-2 mb-4 ${theme === 'gelap' ? 'text-gray-300' : 'text-gray-700'}">
+                                    <p><i class="fas fa-user-tie w-5 mr-2 text-gray-500"></i><strong>Pembina:</strong> ${eskul.pembina}</p>
+                                    <p><i class="fas fa-calendar-day w-5 mr-2 text-gray-500"></i><strong>Jadwal:</strong> ${eskul.jadwal}</p>
+                                </div>
+                                ${currentUser.role === 'Murid' ? `<button onclick='handleDaftarClick(${JSON.stringify(eskul)})' class="w-full mt-auto bg-blue-600 text-white font-semibold py-2 px-4 rounded-md hover:bg-blue-700 transition-colors">Daftar Sekarang</button>` : ''}
+                                ${(currentUser.role === 'Guru' || currentUser.role === 'Admin') ? `<button class="w-full mt-auto bg-gray-400 text-white font-semibold py-2 px-4 rounded-md cursor-not-allowed">Kelola Eskul</button>` : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>`;
+            } else if (activeTab === 'jadwal') {
+                const sortedKegiatan = [...kegiatanList].sort((a, b) => new Date(a.tanggal) - new Date(b.tanggal));
+                const today = new Date().toISOString().slice(0, 10);
+                contentHTML = `
+                    <div class="space-y-4">
+                        <h2 class="text-xl font-bold mb-4">Semua Kegiatan Terjadwal</h2>
+                        ${sortedKegiatan.map(kegiatan => {
+                            const eskul = eskulData.find(e => e.id === kegiatan.eskulId);
+                            if (!eskul) return '';
+                            const eventDate = new Date(kegiatan.tanggal);
+                            const dayName = eventDate.toLocaleDateString('id-ID', { weekday: 'short' });
+                            const dayNumber = eventDate.getDate();
+                            const eskulColor = currentTheme.palette[eskul.colorKey] || 'bg-gray-500';
+                            const eskulTextColor = currentTheme.textPalette[eskul.colorKey] || 'text-gray-800';
+                            
+                            const isToday = kegiatan.tanggal === today;
+                            const sudahAbsen = currentUser.nis && kegiatan.absensi.includes(currentUser.nis);
+
+                            return `
+                                <div class="${currentTheme.cardBg} p-4 rounded-lg shadow-sm flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-4 transition-shadow">
+                                    <div onclick='handleEventClick(${JSON.stringify(kegiatan)})' class="flex items-center space-x-4 cursor-pointer w-full">
+                                        <div class="flex-shrink-0 h-16 w-16 rounded-lg ${eskulColor} ${theme === 'pastel' ? 'text-black' : 'text-white'} flex flex-col items-center justify-center"><span class="text-xs font-bold">${dayName}</span><span class="text-2xl font-bold">${dayNumber}</span></div>
+                                        <div class="flex-1">
+                                            <p class="font-bold ${eskulTextColor}">${eskul.nama}</p>
+                                            <h4 class="font-semibold">${kegiatan.nama}</h4>
+                                            <div class="text-sm mt-1 flex items-center space-x-4 ${theme === 'gelap' ? 'text-gray-400' : 'text-gray-500'}">
+                                               <span><i class="fas fa-clock mr-1"></i>${kegiatan.waktu}</span>
+                                               <span><i class="fas fa-map-marker-alt mr-1"></i>${kegiatan.lokasi}</span>
+                                            </div>
+                                        </div>
+                                        <i class="fas fa-chevron-right ${theme === 'gelap' ? 'text-gray-600' : 'text-gray-300'} hidden sm:block"></i>
+                                    </div>
+                                    ${currentUser.role === 'Murid' && isToday ? `
+                                        <div class="w-full sm:w-auto flex-shrink-0">
+                                            ${sudahAbsen ? `
+                                                <button class="w-full sm:w-auto bg-green-500 text-white font-bold py-2 px-4 rounded-md flex items-center justify-center" disabled><i class="fas fa-check mr-2"></i> Sudah Absen</button>
+                                            ` : `
+                                                <button onclick="handleAbsenClick(${kegiatan.id}, '${currentUser.nis}')" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md transition-colors">Absen Sekarang</button>
+                                            `}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            } else if (activeTab === 'dataSiswa' && currentUser.role === 'Admin') {
+                contentHTML = `<div id="adminDashboardContainer"></div>`;
+            } else if (activeTab === 'absensi' && (currentUser.role === 'Admin' || currentUser.role === 'Guru')) {
+                 contentHTML = `<div id="absensiDashboardContainer"></div>`;
+            }
+
+            mainContent.innerHTML = contentHTML;
+
+            if (activeTab === 'dataSiswa' && currentUser.role === 'Admin') {
+                renderAdminDashboard('');
+            }
+             if (activeTab === 'absensi' && (currentUser.role === 'Admin' || currentUser.role === 'Guru')) {
+                renderAbsensiDashboard();
+            }
+        }
+        
+        function renderAdminDashboard(searchTerm) {
+            const container = document.getElementById('adminDashboardContainer');
+            if (!container) return;
+            
+            const { theme, registeredStudents } = state;
+            const currentTheme = THEMES[theme];
+
+            const filteredStudents = searchTerm
+                ? registeredStudents.filter(s =>
+                    s.nama_lengkap.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    s.nis.toLowerCase().includes(searchTerm.toLowerCase())
+                  )
+                : registeredStudents;
+
+            container.innerHTML = `
+                <div class="${currentTheme.cardBg} p-6 rounded-lg shadow-md">
+                    <h2 class="text-2xl font-bold mb-4">Data Siswa Terdaftar</h2>
+                    <div class="mb-4">
+                        <input type="text" id="adminSearch" placeholder="Cari berdasarkan nama atau NIS..." value="${searchTerm}" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${theme === 'gelap' ? 'bg-gray-700 border-gray-600' : ''}" />
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="text-xs uppercase ${theme === 'gelap' ? 'bg-gray-700 text-gray-400' : 'bg-gray-50 text-gray-700'}">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3">Nama Lengkap</th><th scope="col" class="px-6 py-3">NIS</th><th scope="col" class="px-6 py-3">Kelas</th><th scope="col" class="px-6 py-3">Ekstrakurikuler</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${filteredStudents.length > 0 ? filteredStudents.map(student => `
+                                    <tr class="border-b ${theme === 'gelap' ? 'bg-gray-800 border-gray-700 hover:bg-gray-600' : 'bg-white hover:bg-gray-50'}">
+                                        <th scope="row" class="px-6 py-4 font-medium whitespace-nowrap">${student.nama_lengkap}</th>
+                                        <td class="px-6 py-4">${student.nis}</td><td class="px-6 py-4">${student.kelas}</td><td class="px-6 py-4">${student.pilihan_eskul}</td>
+                                    </tr>
+                                `).join('') : `<tr><td colspan="4" class="text-center py-4">Siswa tidak ditemukan.</td></tr>`}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            document.getElementById('adminSearch').oninput = (e) => renderAdminDashboard(e.target.value);
+        }
+
+        function renderAbsensiDashboard(selectedEskulId = null, selectedKegiatanId = null) {
+            const container = document.getElementById('absensiDashboardContainer');
+            if (!container) return;
+
+            const { theme, kegiatanList, registeredStudents } = state;
+            const currentTheme = THEMES[theme];
+
+            const selectedEskul = selectedEskulId ? eskulData.find(e => e.id === selectedEskulId) : null;
+            const selectedKegiatan = selectedKegiatanId ? kegiatanList.find(k => k.id === selectedKegiatanId) : null;
+
+            const kegiatanByEskul = selectedEskul ? kegiatanList.filter(k => k.eskulId === selectedEskul.id) : [];
+            const studentsByEskul = selectedEskul ? registeredStudents.filter(s => s.pilihan_eskul === selectedEskul.nama) : [];
+            
+            container.innerHTML = `
+                <div class="${currentTheme.cardBg} p-6 rounded-lg shadow-md">
+                    <h2 class="text-2xl font-bold mb-4">Kelola Absensi Siswa</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div>
+                            <h3 class="font-semibold mb-2">1. Pilih Eskul</h3>
+                            <div class="space-y-2">${eskulData.map(eskul => `
+                                <button onclick="renderAbsensiDashboard(${eskul.id})" class="w-full text-left p-2 rounded ${selectedEskul?.id === eskul.id ? 'bg-blue-600 text-white' : 'bg-gray-200 dark:bg-gray-700'}">${eskul.nama}</button>
+                            `).join('')}</div>
+                        </div>
+                        <div class="${!selectedEskul ? 'opacity-50' : ''}">
+                             <h3 class="font-semibold mb-2">2. Pilih Kegiatan</h3>
+                             ${selectedEskul ? (kegiatanByEskul.length > 0 ? `<div class="space-y-2">${kegiatanByEskul.map(k => `
+                                <button onclick="renderAbsensiDashboard(${selectedEskul.id}, ${k.id})" class="w-full text-left p-2 rounded ${selectedKegiatan?.id === k.id ? 'bg-blue-600 text-white' : 'bg-gray-200 dark:bg-gray-700'}">${k.nama} (${new Date(k.tanggal).toLocaleDateString('id-ID')})</button>
+                             `).join('')}</div>` : `<p class="text-sm text-gray-500">Tidak ada kegiatan.</p>`) : `<p class="text-sm text-gray-500">Pilih eskul.</p>`}
+                        </div>
+                        <div class="${!selectedKegiatan ? 'opacity-50' : ''}">
+                             <h3 class="font-semibold mb-2">3. Tandai Kehadiran</h3>
+                             ${selectedKegiatan ? (studentsByEskul.length > 0 ? `<div class="space-y-2 max-h-64 overflow-y-auto pr-2">${studentsByEskul.map(student => {
+                                const isHadir = selectedKegiatan.absensi.includes(student.nis);
+                                return `<label class="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-700 rounded">
+                                    <span>${student.nama_lengkap}</span>
+                                    <input type="checkbox" ${isHadir ? 'checked' : ''} onchange="handleUpdateAbsensi(${selectedKegiatan.id}, '${student.nis}')" class="form-checkbox h-5 w-5 text-blue-600" />
+                                </label>`;
+                             }).join('')}</div>` : `<p class="text-sm text-gray-500">Tidak ada siswa.</p>`) : `<p class="text-sm text-gray-500">Pilih kegiatan.</p>`}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderModal(type, data = null) {
+            let modalHTML = '';
+            const currentTheme = THEMES[state.theme];
+
+            if (type === 'registration' && data) {
+                modalHTML = `
+                <div id="registrationModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50" onclick="closeModal()">
+                    <div class="${currentTheme.cardBg} rounded-lg shadow-xl w-11/12 md:max-w-md mx-auto p-6 relative modal-enter" onclick="event.stopPropagation()">
+                        <button onclick="closeModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800"><i class="fas fa-times fa-lg"></i></button>
+                        <h3 class="text-2xl font-bold mb-4">Formulir Pendaftaran</h3>
+                        <form id="registrationForm">
+                            <input type="hidden" name="pilihan_eskul" value="${data.nama}">
+                            <div class="mb-4"><label for="nama_lengkap" class="block text-sm font-medium">Nama Lengkap</label><input type="text" id="nama_lengkap" name="nama_lengkap" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 ${state.theme === 'gelap' ? 'bg-gray-700 border-gray-600' : ''}" required /></div>
+                            <div class="mb-4"><label for="nis" class="block text-sm font-medium">Nomor Induk Siswa (NIS)</label><input type="text" id="nis" name="nis" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 ${state.theme === 'gelap' ? 'bg-gray-700 border-gray-600' : ''}" required /></div>
+                            <div class="mb-4"><label for="kelas" class="block text-sm font-medium">Kelas</label><select id="kelas" name="kelas" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 ${state.theme === 'gelap' ? 'bg-gray-700 border-gray-600' : ''}" required><option value="">Pilih Kelas</option><option value="10-A">10-A</option><option value="10-B">10-B</option><option value="11-A">11-A</option><option value="11-B">11-B</option><option value="12-A">12-A</option><option value="12-B">12-B</option></select></div>
+                            <div class="mb-6"><label for="pilihan_eskul" class="block text-sm font-medium">Pilihan Ekstrakurikuler</label><input type="text" id="pilihan_eskul" value="${data.nama}" class="mt-1 block w-full px-3 py-2 border rounded-md shadow-sm ${state.theme === 'gelap' ? 'bg-gray-600 border-gray-500' : 'bg-gray-100 border-gray-300'}" readonly /></div>
+                            <button type="submit" class="w-full bg-blue-600 text-white font-bold py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">Daftar</button>
+                        </form>
+                    </div>
+                </div>`;
+            } else if (type === 'eventDetail' && data) {
+                 const eskul = eskulData.find(e => e.id === data.eskulId);
+                 const eventDate = new Date(data.tanggal).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                 modalHTML = `
+                    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50" onclick="closeModal()">
+                        <div class="${currentTheme.cardBg} rounded-lg shadow-xl w-11/12 md:max-w-md mx-auto p-6 relative modal-enter" onclick="event.stopPropagation()">
+                            <button onclick="closeModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800"><i class="fas fa-times fa-lg"></i></button>
+                            <h3 class="text-2xl font-bold mb-4">${data.nama}</h3>
+                            <div class="space-y-3">
+                                <p><i class="fas fa-calendar-alt w-5 mr-2 text-teal-600"></i> <strong class="font-semibold">Tanggal:</strong> ${eventDate}</p>
+                                <p><i class="fas fa-clock w-5 mr-2 text-teal-600"></i> <strong class="font-semibold">Waktu:</strong> ${data.waktu}</p>
+                                <p><i class="fas fa-map-marker-alt w-5 mr-2 text-teal-600"></i> <strong class="font-semibold">Lokasi:</strong> ${data.lokasi}</p>
+                                <p><i class="fas fa-info-circle w-5 mr-2 text-teal-600"></i> <strong class="font-semibold">Eskul:</strong> ${eskul.nama}</p>
+                            </div>
+                        </div>
+                    </div>
+                 `;
+            } else if (type === 'selamat') {
+                modalHTML = `
+                    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60" onclick="closeModal()">
+                        <div class="${currentTheme.cardBg} rounded-lg shadow-xl w-11/12 md:max-w-sm mx-auto p-8 text-center relative modal-enter" onclick="event.stopPropagation()">
+                             <i class="fas fa-check-circle text-green-500 text-5xl mb-4"></i>
+                             <h3 class="text-2xl font-bold mb-2">Absensi Berhasil!</h3>
+                             <p class="${state.theme === 'gelap' ? 'text-gray-300' : 'text-gray-600'}">Kehadiranmu telah dicatat. Terus kembangkan bakat dan semangatmu!</p>
+                             <button onclick="closeModal()" class="mt-6 bg-blue-600 text-white font-bold py-2 px-6 rounded-md hover:bg-blue-700">Tutup</button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            modalContainer.innerHTML = modalHTML;
+            if (type === 'registration') {
+                document.getElementById('registrationForm').onsubmit = handleRegSubmit;
+            }
+        }
+        
+        function closeModal() {
+            modalContainer.innerHTML = '';
+        }
+
+        function showNotification(message, isSuccess = true) {
+            const bgColor = isSuccess ? 'bg-green-500' : 'bg-red-500';
+            const notifId = 'notif-' + Date.now();
+            const notificationHTML = `<div id="${notifId}" class="${bgColor} text-white py-3 px-6 rounded-lg shadow-lg mb-2">${message}</div>`;
+            notificationContainer.insertAdjacentHTML('beforeend', notificationHTML);
+            setTimeout(() => {
+                const notifElement = document.getElementById(notifId);
+                if (notifElement) notifElement.remove();
+            }, 3000);
+        }
+
+        // --- EVENT HANDLERS ---
+        window.handleRoleSelect = (role) => {
+            renderLoginPage('login', role);
+        };
+        
+        function handleLoginSubmit(e, role) {
+            e.preventDefault();
+            const username = e.target.username.value;
+            const password = e.target.password.value;
+            const errorEl = document.getElementById('loginError');
+            errorEl.classList.add('hidden');
+
+            const formatOk = (role === 'Guru' && username.startsWith('@Guru.')) || (role === 'Admin' && username.startsWith('@Admin.')) || (role === 'Murid' && username.startsWith('@Murid.'));
+            const idPart = username.split('.')[1];
+
+            if (!formatOk || !idPart) {
+                errorEl.textContent = `Format ID salah. Gunakan format @${role}.id`;
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            if (!password) {
+                errorEl.textContent = 'Kata sandi tidak boleh kosong.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            
+            const userData = userDb[username] || {};
+            state.currentUser = { role, id: username, nis: userData.nis || null };
+            if (role === 'Admin') state.activeTab = 'dataSiswa';
+            else state.activeTab = 'eskul';
+            render();
+        }
+        
+        function handleRegisterSubmit(e) {
+            e.preventDefault();
+            const errorEl = document.getElementById('registerError');
+            errorEl.classList.add('hidden');
+            
+            const role = e.target.role.value;
+            const username = e.target.usernameReg.value;
+            const password = e.target.passwordReg.value;
+            const confirmPassword = e.target.confirm_password.value;
+            
+            const idPrefix = `@${role}.`;
+            if (!username.startsWith(idPrefix) || username.split('.')[1] === '') {
+                errorEl.textContent = `Format ID salah. Harus diawali dengan '${idPrefix}' diikuti ID.`;
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            if (password !== confirmPassword) {
+                errorEl.textContent = 'Konfirmasi kata sandi tidak cocok.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            if (password.length < 6) {
+                errorEl.textContent = 'Kata sandi minimal 6 karakter.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            console.log(`Registrasi baru: Peran=${role}, ID=${username}`);
+            showNotification('Registrasi berhasil! Silakan masuk.');
+            renderLoginPage('roleSelection');
+        }
+
+        window.handleLogout = () => {
+            state.currentUser = null;
+            render();
+        };
+
+        window.handleThemeChange = (theme) => {
+            state.theme = theme;
+            render();
+        };
+
+        window.handleTabChange = (tabName) => {
+            state.activeTab = tabName;
+            renderAppPage();
+        };
+
+        window.handleDaftarClick = (eskul) => {
+            renderModal('registration', eskul);
+        };
+
+        window.handleEventClick = (kegiatan) => {
+            renderModal('eventDetail', kegiatan);
+        };
+        
+        function handleRegSubmit(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            state.registeredStudents.push(data);
+            console.log("Pendaftaran Diterima:", data);
+            closeModal();
+            showNotification(`Pendaftaran untuk ${data.pilihan_eskul} berhasil!`);
+        }
+        
+        window.handleAbsenClick = (kegiatanId, studentNis) => {
+            state.kegiatanList = state.kegiatanList.map(kegiatan => {
+                if (kegiatan.id === kegiatanId && !kegiatan.absensi.includes(studentNis)) {
+                    return { ...kegiatan, absensi: [...kegiatan.absensi, studentNis] };
+                }
+                return kegiatan;
+            });
+            renderModal('selamat');
+            renderMainContent();
+        };
+        
+        window.handleUpdateAbsensi = (kegiatanId, studentNis) => {
+            state.kegiatanList = state.kegiatanList.map(kegiatan => {
+                if (kegiatan.id === kegiatanId) {
+                    const isAlreadyHadir = kegiatan.absensi.includes(studentNis);
+                    const newAbsensi = isAlreadyHadir
+                        ? kegiatan.absensi.filter(nis => nis !== studentNis)
+                        : [...kegiatan.absensi, studentNis];
+                    return { ...kegiatan, absensi: newAbsensi };
+                }
+                return kegiatan;
+            });
+            const selectedKegiatan = state.kegiatanList.find(k => k.id === kegiatanId);
+            renderAbsensiDashboard(selectedKegiatan.eskulId, kegiatanId);
+        };
+        
+
+        // --- INISIALISASI ---
+        document.addEventListener('DOMContentLoaded', render);
+    </script>
+
+</body>
+</html>
+
